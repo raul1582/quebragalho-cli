@@ -20,16 +20,11 @@ type protectedResourceMetadata struct {
 	AuthorizationServers []string `json:"authorization_servers"`
 }
 
-// withoutDiscoveryRedirects returns a shallow client copy that exposes 3xx
-// responses to the caller. Every discovered URL is validated before use, so a
-// redirect must never replace that validated target with an unchecked one.
 func withoutDiscoveryRedirects(client *http.Client) *http.Client {
 	if client == nil {
 		client = http.DefaultClient
 	}
 	copied := *client
-	// Discovery requests are deliberately unauthenticated. A caller-supplied
-	// jar must not turn a plain metadata GET into a credential-bearing request.
 	copied.Jar = nil
 	copied.CheckRedirect = func(*http.Request, []*http.Request) error {
 		return http.ErrUseLastResponse
@@ -37,9 +32,6 @@ func withoutDiscoveryRedirects(client *http.Client) *http.Client {
 	return &copied
 }
 
-// discoverProtectedResourceAuthorizationServer follows the RFC 9728 URL
-// advertised by a protected MCP resource. found is false when the endpoint does
-// not advertise protected-resource metadata, allowing legacy direct discovery.
 func discoverProtectedResourceAuthorizationServer(ctx context.Context, client *http.Client, resourceURL string) (issuer string, found bool, err error) {
 	resourceURL = strings.TrimSpace(resourceURL)
 	client = withoutDiscoveryRedirects(client)
@@ -101,8 +93,6 @@ func probeProtectedResourceMetadataURL(ctx context.Context, client *http.Client,
 	request.Header.Set("MCP-Protocol-Version", latestMCPProtocolVersion())
 	response, err := client.Do(request)
 	if err != nil {
-		// A resource that cannot be probed may still support the legacy direct
-		// authorization-server discovery flow.
 		return "", false, nil
 	}
 	defer response.Body.Close()
@@ -153,8 +143,6 @@ func parseResourceMetadataURL(headerValues []string) (string, bool, error) {
 			if headerValue[index] == '"' {
 				_, next, err := readAuthQuotedString(headerValue, index)
 				if err != nil {
-					// Malformed parameters for another authentication scheme do
-					// not suppress a valid challenge in a separate header value.
 					break
 				}
 				index = next

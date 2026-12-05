@@ -18,15 +18,11 @@ import (
 // classifies. Every predicate is an addition to the substring checks, never
 // a replacement.
 
-// isRefusedDialErrno reports whether err carries a refused-dial errno: the
-// dial never left, so nothing reached the server.
 func isRefusedDialErrno(err error) bool {
 	return errors.Is(err, syscall.ECONNREFUSED) ||
 		errors.Is(err, windows.WSAECONNREFUSED)
 }
 
-// isResetErrno reports whether err carries a reset/aborted-connection errno:
-// the peer dropped an established connection mid-stream.
 func isResetErrno(err error) bool {
 	return errors.Is(err, syscall.ECONNRESET) ||
 		errors.Is(err, syscall.ECONNABORTED) ||
@@ -34,8 +30,6 @@ func isResetErrno(err error) bool {
 		errors.Is(err, windows.WSAECONNABORTED)
 }
 
-// isClosedPipeErrno reports whether err carries a broken/closed-pipe errno:
-// the stdio transport died.
 func isClosedPipeErrno(err error) bool {
 	return errors.Is(err, syscall.EPIPE) ||
 		errors.Is(err, windows.ERROR_BROKEN_PIPE) ||
